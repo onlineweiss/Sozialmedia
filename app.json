@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Sozialmedia",
+    "slug": "sozialmedia",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": { "bundleIdentifier": "de.example.sozialmedia" },
+    "android": { "package": "de.example.sozialmedia" }
+  }
+}
