@@ -5,7 +5,8 @@ import {
 } from 'react-native';
 import { buildConnectors, loadAll } from './src/connectors';
 import { buildDigest, shorten } from './src/core/digest';
-import { DEFAULT_PREFS, loadPrefs, savePrefs } from './src/core/storage';
+import type { MetaConfig } from './src/connectors/meta';
+import { DEFAULT_PREFS, loadMeta, loadPrefs, savePrefs, saveMeta } from './src/core/storage';
 import type { Platform, Post, Preferences } from './src/core/types';
 
 const PLATFORMS: Platform[] = ['facebook', 'instagram', 'tiktok', 'x', 'bluesky'];
@@ -15,18 +16,27 @@ export default function App() {
   const [prefs, setPrefs] = useState<Preferences>(DEFAULT_PREFS);
   const [posts, setPosts] = useState<Post[]>([]);
   const [failed, setFailed] = useState<string[]>([]);
+  const [meta, setMeta] = useState<MetaConfig>({});
   const [loading, setLoading] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (cfg: MetaConfig = meta) => {
     setLoading(true);
-    const { posts, failed } = await loadAll(buildConnectors(['bsky.app']));
+    const { posts, failed } = await loadAll(buildConnectors(['bsky.app'], cfg));
     setPosts(posts);
     setFailed(failed);
     setLoading(false);
-  }, []);
+  }, [meta]);
 
-  useEffect(() => { loadPrefs().then(setPrefs); refresh(); }, [refresh]);
+  useEffect(() => {
+    (async () => {
+      setPrefs(await loadPrefs());
+      const m = await loadMeta();
+      setMeta(m);
+      refresh(m);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const update = (p: Preferences) => { setPrefs(p); savePrefs(p); };
   const digest = useMemo(() => buildDigest(posts, prefs), [posts, prefs]);
@@ -56,6 +66,14 @@ export default function App() {
             onEndEditing={(e) => update({ ...prefs, keywords: csv(e.nativeEvent.text) })} />
           <TextInput style={s.input} placeholder="Ausblenden (Komma-getrennt)" defaultValue={prefs.mutedKeywords.join(', ')}
             onEndEditing={(e) => update({ ...prefs, mutedKeywords: csv(e.nativeEvent.text) })} />
+          <Text style={s.meta}>Meta-Zugang (Facebook-Seite / Instagram-Business)</Text>
+          {(['pageId', 'pageToken', 'igUserId'] as const).map((k) => (
+            <TextInput key={k} style={s.input} autoCapitalize="none" autoCorrect={false}
+              secureTextEntry={k === 'pageToken'}
+              placeholder={{ pageId: 'Facebook-Seiten-ID', pageToken: 'Seiten-Zugriffstoken', igUserId: 'Instagram-Business-ID' }[k]}
+              defaultValue={meta[k]}
+              onEndEditing={(e) => { const n = { ...meta, [k]: e.nativeEvent.text.trim() }; setMeta(n); saveMeta(n); refresh(n); }} />
+          ))}
           <TextInput style={s.input} placeholder="Lieblingskonten (Komma-getrennt)" defaultValue={prefs.favoriteAuthors.join(', ')}
             onEndEditing={(e) => update({ ...prefs, favoriteAuthors: csv(e.nativeEvent.text) })} />
         </View>
@@ -66,7 +84,7 @@ export default function App() {
       <FlatList
         data={digest}
         keyExtractor={(p) => `${p.platform}:${p.id}`}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={refresh} />}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={() => refresh()} />}
         ListEmptyComponent={<Text style={s.empty}>Keine Beiträge für deine Filter.</Text>}
         renderItem={({ item }) => (
           <Pressable style={s.card} onPress={() => item.url && Linking.openURL(item.url)}>

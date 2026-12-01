@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as SecureStore from 'expo-secure-store';
+import type { MetaConfig } from '../connectors/meta';
 import type { Preferences } from './types';
 
 export const DEFAULT_PREFS: Preferences = {
@@ -18,3 +20,15 @@ export async function loadPrefs(): Promise<Preferences> {
   }
 }
 export const savePrefs = (p: Preferences) => AsyncStorage.setItem(KEY, JSON.stringify(p));
+
+// Tokens gehören in den Schlüsselbund/Keystore, nicht in AsyncStorage.
+const META_KEY = 'meta.config.v1';
+export async function loadMeta(): Promise<MetaConfig> {
+  try {
+    const raw = await SecureStore.getItemAsync(META_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+export const saveMeta = (c: MetaConfig) => SecureStore.setItemAsync(META_KEY, JSON.stringify(c));

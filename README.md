@@ -20,7 +20,13 @@ npm run typecheck
 | Quelle | Status |
 |---|---|
 | Bluesky | echt (öffentliche API) |
-| Facebook, Instagram, TikTok, X | Demo-Daten |
+| Facebook-Seite, Instagram-Business | echt, sobald in den Filtern Seiten-ID, Seiten-Token und Instagram-ID eingetragen sind (Meta Graph API, Tokens im Keystore) |
+| TikTok, X | Demo-Daten |
+
+### Meta-Zugang einrichten
+1. App auf developers.facebook.com anlegen, Instagram-Konto mit der Facebook-Seite verknüpfen.
+2. Im Graph API Explorer ein Seiten-Zugriffstoken mit `pages_read_engagement`, `pages_show_list`, `instagram_basic` erzeugen (langlebig machen).
+3. Seiten-ID, Token und Instagram-Business-ID in der App unter „Filter“ eintragen.
 
 Offizielle APIs erlauben keinen Zugriff auf den persönlichen Feed:
 Meta Graph API nur eigene Seiten/Business-Konten, X API kostenpflichtig,

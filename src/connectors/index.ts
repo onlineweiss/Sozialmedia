@@ -1,10 +1,11 @@
 import type { Connector } from '../core/types';
 import { blueskyConnector } from './bluesky';
+import { facebookConnector, instagramConnector, type MetaConfig } from './meta';
 import { mockConnector } from './mock';
 
-export const buildConnectors = (blueskyHandles: string[]): Connector[] => [
-  mockConnector('facebook'),
-  mockConnector('instagram'),
+export const buildConnectors = (blueskyHandles: string[], meta: MetaConfig = {}): Connector[] => [
+  meta.pageId && meta.pageToken ? facebookConnector(meta) : mockConnector('facebook'),
+  meta.igUserId && meta.pageToken ? instagramConnector(meta) : mockConnector('instagram'),
   mockConnector('tiktok'),
   mockConnector('x'),
   blueskyConnector(blueskyHandles),
