@@ -17,6 +17,28 @@ describe('Meta-Connectoren', () => {
     const [p] = await instagramConnector({ igUserId: 'I', pageToken: 'T' }).fetchPosts();
     expect(p).toMatchObject({ platform: 'instagram', text: 'Dach', likes: 7 });
   });
+  it('liest Instagram-Karussell und Video', async () => {
+    stub({ data: [
+      { id: '1', timestamp: 't', media_type: 'CAROUSEL_ALBUM', children: { data: [
+        { media_type: 'IMAGE', media_url: 'a.jpg' }, { media_type: 'IMAGE', media_url: 'b.jpg' }] } },
+      { id: '2', timestamp: 't', media_type: 'VIDEO', media_url: 'v.mp4', thumbnail_url: 'v.jpg' },
+    ] });
+    const [car, vid] = await instagramConnector({ igUserId: 'I', pageToken: 'T' }).fetchPosts();
+    expect(car.media).toEqual([{ kind: 'image', uri: 'a.jpg' }, { kind: 'image', uri: 'b.jpg' }]);
+    expect(vid.media).toEqual([{ kind: 'video', uri: 'v.mp4', thumbnail: 'v.jpg' }]);
+  });
+  it('liest Facebook-Foto, Album und Video', async () => {
+    stub({ data: [
+      { id: '1', created_time: 't', attachments: { data: [{ media_type: 'photo', media: { image: { src: 'p.jpg' } } }] } },
+      { id: '2', created_time: 't', attachments: { data: [{ media_type: 'album', subattachments: { data: [
+        { media_type: 'photo', media: { image: { src: 'a.jpg' } } }, { media_type: 'photo', media: { image: { src: 'b.jpg' } } }] } }] } },
+      { id: '3', created_time: 't', attachments: { data: [{ media_type: 'video', media: { image: { src: 't.jpg' } } }] } },
+    ] });
+    const [a, b, c] = await facebookConnector({ pageId: 'P', pageToken: 'T' }).fetchPosts();
+    expect(a.media).toEqual([{ kind: 'image', uri: 'p.jpg' }]);
+    expect(b.media).toHaveLength(2);
+    expect(c.media).toEqual([{ kind: 'video', uri: undefined, thumbnail: 't.jpg' }]);
+  });
   it('wirft ohne Zugangsdaten', async () => {
     await expect(facebookConnector({}).fetchPosts()).rejects.toThrow();
   });

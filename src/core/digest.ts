@@ -19,6 +19,7 @@ export function buildDigest(posts: Post[], prefs: Preferences, now = Date.now())
   const seen = new Set<string>();
   return posts
     .filter((p) => prefs.platforms.includes(p.platform))
+    .filter((p) => !prefs.onlyMedia || (p.media?.length ?? 0) > 0)
     .filter((p) => !prefs.mutedKeywords.some((k) => k && norm(p.text).includes(norm(k))))
     .filter((p) => {
       const key = `${p.platform}:${p.id}`;

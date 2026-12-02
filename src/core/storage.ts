@@ -8,6 +8,7 @@ export const DEFAULT_PREFS: Preferences = {
   keywords: [],
   mutedKeywords: [],
   favoriteAuthors: [],
+  onlyMedia: false,
 };
 const KEY = 'prefs.v1';
 

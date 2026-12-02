@@ -1,6 +1,29 @@
-import type { Connector, Post } from '../core/types';
+import type { Connector, Media, Post } from '../core/types';
 
 const API = 'https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed';
+
+interface Embed {
+  $type?: string;
+  images?: { thumb?: string; fullsize?: string; alt?: string }[];
+  playlist?: string;     // HLS-Stream
+  thumbnail?: string;
+  alt?: string;
+  media?: Embed;         // bei recordWithMedia
+}
+
+export function embedMedia(e?: Embed): Media[] {
+  if (!e) return [];
+  if (e.$type?.startsWith('app.bsky.embed.recordWithMedia')) return embedMedia(e.media);
+  if (e.$type?.startsWith('app.bsky.embed.images') && e.images) {
+    return e.images
+      .map((i): Media => ({ kind: 'image', uri: i.fullsize ?? i.thumb, alt: i.alt }))
+      .filter((m) => m.uri);
+  }
+  if (e.$type?.startsWith('app.bsky.embed.video')) {
+    return [{ kind: 'video', uri: e.playlist, thumbnail: e.thumbnail, alt: e.alt }];
+  }
+  return [];
+}
 
 interface FeedItem {
   post: {
@@ -10,6 +33,7 @@ interface FeedItem {
     likeCount?: number;
     replyCount?: number;
     repostCount?: number;
+    embed?: Embed;
   };
 }
 
@@ -32,6 +56,7 @@ export const blueskyConnector = (handles: string[]): Connector => ({
           likes: post.likeCount,
           comments: post.replyCount,
           shares: post.repostCount,
+          media: embedMedia(post.embed),
           url: `https://bsky.app/profile/${post.author.handle}/post/${post.uri.split('/').pop()}`,
         }));
       }),

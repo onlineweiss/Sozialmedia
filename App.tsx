@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   FlatList, Linking, Pressable, RefreshControl, SafeAreaView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
+import { MediaView } from './src/components/MediaView';
 import { buildConnectors, loadAll } from './src/connectors';
 import { buildDigest, shorten } from './src/core/digest';
 import type { MetaConfig } from './src/connectors/meta';
@@ -62,6 +63,10 @@ export default function App() {
               );
             })}
           </View>
+          <Pressable style={[s.chip, prefs.onlyMedia && s.chipOn, { alignSelf: 'flex-start' }]}
+            onPress={() => update({ ...prefs, onlyMedia: !prefs.onlyMedia })}>
+            <Text style={prefs.onlyMedia ? s.chipOnText : undefined}>Nur Beiträge mit Bild/Video</Text>
+          </Pressable>
           <TextInput style={s.input} placeholder="Wichtige Themen (Komma-getrennt)" defaultValue={prefs.keywords.join(', ')}
             onEndEditing={(e) => update({ ...prefs, keywords: csv(e.nativeEvent.text) })} />
           <TextInput style={s.input} placeholder="Ausblenden (Komma-getrennt)" defaultValue={prefs.mutedKeywords.join(', ')}
@@ -90,6 +95,7 @@ export default function App() {
           <Pressable style={s.card} onPress={() => item.url && Linking.openURL(item.url)}>
             <Text style={s.meta}>{item.platform} · {item.author}</Text>
             <Text style={s.text}>{shorten(item.text, 200)}</Text>
+            {item.media?.length ? <MediaView media={item.media} postUrl={item.url} /> : null}
             <Text style={s.meta}>♥ {item.likes ?? 0}  💬 {item.comments ?? 0}</Text>
           </Pressable>
         )}
